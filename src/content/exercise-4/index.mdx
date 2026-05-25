@@ -1,0 +1,128 @@
+---
+title: "Beveiligde API Bouwen"
+description: "Bouw een REST API met authenticatie en vind 3 beveiligingsfouten"
+difficulty: 3
+estimatedTime: 30
+order: 4
+icon: "shield-check"
+learningObjective: "Je leert hoe je een beveiligde REST API bouwt met JWT-authenticatie, en hoe je veelgemaakte beveiligingsfouten herkent en oplost."
+moduleLinks: ["module-2"]
+successCriteria: ["API heeft werkende JWT-authenticatie", "Minimaal 3 beveiligingsfouten gevonden en gefixt", "Input validatie met Zod is geïmplementeerd", "Error handling retourneert geen gevoelige informatie"]
+---
+
+## Beveiligde REST API Bouwen
+
+In deze oefening bouw je een beveiligde REST API met authenticatie en leer je hoe je veelgemaakte beveiligingsfouten herkent en oplost.
+
+### Wat ga je bouwen?
+
+Je gaat een Node.js/Express API bouwen met:
+- **JWT-authenticatie** voor protected routes
+- **Zod validatie** voor input data
+- **Veilige foutafhandeling** die geen interne details blootgeeft
+- **Environment variables** voor gevoelige gegevens
+
+### De startcode (met opzettelijke fouten)
+
+Hier is een intentioneel onveilige API waarmee je moet beginnen:
+
+```typescript
+import express from 'express';
+import jwt from 'jsonwebtoken';
+import sqlite3 from 'sqlite3';
+
+const app = express();
+app.use(express.json());
+
+const db = new sqlite3.Database(':memory:');
+const SECRET = 'super-geheim-key-123'; // FOUT 1: Hardcoded secret
+
+// Route 1: Login (SQL Injection vulnerability)
+app.post('/api/login', (req, res) => {
+  const { username, password } = req.body;
+  
+  // FOUT 2: SQL Injection risk!
+  db.get(`SELECT * FROM users WHERE username = '${username}' AND password = '${password}'`, 
+    (err, user) => {
+      if (err) {
+        res.status(500).json({ error: err.message }); // FOUT 3: Error leaks details
+        return;
+      }
+      
+      if (!user) {
+        res.status(401).json({ error: 'Invalid credentials' });
+        return;
+      }
+      
+      const token = jwt.sign({ id: user.id }, SECRET, { expiresIn: '7d' });
+      res.json({ token });
+    }
+  );
+});
+
+// Route 2: Protected resource
+app.get('/api/profile', (req, res) => {
+  const token = req.headers.authorization?.split(' ')[1];
+  
+  if (!token) {
+    res.status(401).json({ error: 'No token' });
+    return;
+  }
+  
+  try {
+    const decoded = jwt.verify(token, SECRET);
+    res.json({ id: decoded.id, name: 'User' });
+  } catch (err) {
+    res.status(401).json({ error: 'Invalid token' });
+  }
+});
+
+app.listen(3000);
+```
+
+### Jouw taak
+
+1. **Identificeer alle beveiligingsfouten** in de code hierboven
+2. **Fix minstens 3 fouten:**
+   - Hardcoded secrets → environment variables
+   - SQL injection → prepared statements
+   - Error leaking → veilige error messages
+   - Missing input validation → Zod schema
+   - Missing rate limiting → express-rate-limit
+
+3. **Voeg JWT middleware toe** voor alle protected routes
+4. **Implementeer Zod validatie** voor login request body
+5. **Test je API** met postman/insomnia
+
+### Stappen
+
+**Stap 1: Setup**
+```bash
+npm init -y
+npm install express jsonwebtoken sqlite3 zod dotenv express-rate-limit
+```
+
+**Stap 2: Environment variables**
+Maak een `.env` bestand met je JWT secret.
+
+**Stap 3: Refactor de code**
+- Verplaats secrets naar `.env`
+- Gebruik prepared statements in plaats van string concatenation
+- Voeg Zod schema toe voor validatie
+- Implementeer error handling
+
+**Stap 4: Testing**
+Maak API calls naar `/api/login` en `/api/profile` en controleer dat:
+- Login met geldige credentials een token geeft
+- Protected routes zonder token 401 geven
+- Protected routes met token 200 geven
+- Invalid input proper error messages geeft
+
+### Veiligheidsprincipes
+
+**Defense in Depth**: Verlaat je niet op één beveiligingsmaatregel
+**Principle of Least Privilege**: Geef alleen noodzakelijke permissions
+**Fail Secure**: Bij twijfel, deny access
+**Input Validation**: Valideer ALLES wat van buiten komt
+**Error Handling**: Gev nooit interne details prijs
+

@@ -1,0 +1,201 @@
+---
+title: "Custom Skill Ontwerpen"
+description: "Ontwerp en schrijf een herbruikbare SKILL.md met workflow-compositie"
+difficulty: 3
+estimatedTime: 30
+order: 6
+icon: "wrench"
+learningObjective: "Je leert hoe je een herbruikbare Claude Code skill ontwerpt met SKILL.md, inclusief workflow-stappen en compositie met andere skills."
+moduleLinks: ["module-3"]
+successCriteria: ["SKILL.md volgt het correcte format", "Skill heeft duidelijke trigger en scope", "Workflow bevat minimaal 3 stappen", "Compositie met een andere skill is beschreven"]
+---
+
+## Custom Skill Ontwerpen
+
+In deze oefening ontwerp je een herbruikbare Claude Code skill (SKILL.md) met een duidelijke workflow en compositie met andere skills.
+
+### Wat is een Skill?
+
+Een SKILL.md is een gestructureerd prompt-document dat Claude Code instructies geeft voor een specifieke taak. Skills kunnen samengesteld worden en andere skills aanroepen.
+
+### SKILL.md Format
+
+```markdown
+---
+name: skill-name
+description: Short description
+trigger: User intent to recognize (e.g., "review this code")
+scope: What the skill does and doesn't do
+---
+
+# Skill Name
+
+## Purpose
+Why this skill exists.
+
+## Prerequisites
+What's needed before using this skill.
+
+## Workflow Steps
+1. Step description
+2. Step description
+3. Step description
+
+## Composition
+Interaction with other skills (e.g., calls /code-review after gathering data).
+
+## Constraints
+Limitations and error handling.
+
+## Success Criteria
+How to know the skill worked.
+```
+
+### Voorbeelden van skills
+
+**Voorbeeld 1: Code Review Skill**
+```markdown
+---
+name: code-review-workflow
+description: Reviews code for bugs, performance, and style
+trigger: "review this code" or "code review"
+scope: Analyzes files, identifies issues, suggests improvements. Does NOT modify code.
+---
+
+# Code Review Workflow
+
+## Purpose
+Provide structured code review for quality assurance.
+
+## Workflow Steps
+1. Gather all relevant files (*.js, *.ts, etc.)
+2. Analyze for common issues (null checks, error handling, performance)
+3. Generate detailed review report
+4. Suggest improvements ranked by severity
+5. Offer to create fixed version (composition with /apply-fixes)
+
+## Composition
+Calls /apply-fixes skill to implement suggested changes if user approves.
+```
+
+**Voorbeeld 2: Documentation Generation Skill**
+```markdown
+---
+name: generate-docs
+description: Auto-generates comprehensive documentation
+trigger: "document this" or "generate docs"
+scope: Reads code, generates docs in Markdown. Does NOT publish or deploy.
+---
+
+# Documentation Generation
+
+## Workflow Steps
+1. Scan code structure
+2. Extract function signatures and docstrings
+3. Generate API documentation
+4. Create usage examples
+5. Generate README skeleton
+
+## Composition
+Calls /code-review to ensure examples are accurate before finalizing.
+```
+
+### Jouw taak
+
+Ontwerp een custom skill voor **een specifieke use case** naar keuze. Hier zijn suggesties:
+
+1. **Test Generation Skill** - Genereert unit tests
+2. **Database Migration Skill** - Helpt met database schema changes
+3. **Component Library Skill** - Catalogiseert React components
+4. **API Documentation Skill** - Genereert OpenAPI docs
+5. **Performance Audit Skill** - Analyseert performance bottlenecks
+6. **Git Workflow Skill** - Helpt bij Git branching/merging strategy
+7. **Deployment Checklist Skill** - Verifieert deployment readiness
+
+**Requirements:**
+- Skill moet een clear **trigger** hebben
+- Skill moet minimaal **3 workflow stappen** bevatten
+- Skill moet **composable** zijn (zegt welke skills het kan aanroepen)
+- Skill moet **constraints/limitations** hebben
+- Skill moet **success criteria** definiëren
+
+### Template voor jouw skill
+
+```markdown
+---
+name: [skill-name]
+description: [1-sentence description]
+trigger: User says or does [specific action]
+scope: What it does / What it explicitly does NOT do
+---
+
+# [Skill Name]
+
+## Purpose
+Why this skill exists and when to use it.
+
+## Prerequisites
+- Tools/languages needed
+- Files that should exist
+- Environment setup
+
+## Workflow Steps
+1. [First step with clear outcome]
+2. [Second step]
+3. [Third step]
+4. [Optional: Additional steps]
+
+## Composition
+- Can call: [/other-skill] for [specific purpose]
+- Should call: [/skill-name] when [condition]
+- Incompatible with: [/skill-name] because [reason]
+
+## Constraints
+- What it won't do
+- Edge cases it doesn't handle
+- Performance limitations
+
+## Success Criteria
+- [Criterion 1]
+- [Criterion 2]
+- [Criterion 3]
+
+## Example
+[Real use case walkthrough]
+```
+
+### Stappen
+
+**Stap 1: Kies je use case**
+Denk na over een workflow/taak die je regelmatig doet en die geautomatiseerd zou kunnen worden.
+
+**Stap 2: Definieer trigger en scope**
+- Trigger: Wat zegt de user om deze skill te triggeren?
+- Scope: Wat doet het en wat niet?
+
+**Stap 3: Ontwerp workflow**
+Break down je use case in 3-5 concrete stappen.
+
+**Stap 4: Identificeer compositie mogelijkheden**
+- Welke bestaande skills kan dit skill gebruiken?
+- Welke skills zouden dit skill kunnen gebruiken?
+
+**Stap 5: Definieer constraints en success criteria**
+- Wat zijn edge cases?
+- Hoe weet je dat het gewerkt heeft?
+
+**Stap 6: Schrijf SKILL.md**
+Use het template hierboven.
+
+**Stap 7: Test de skill**
+- Beschrijf hoe je het zou testen
+- Zeg wat je zou checken
+
+### Tips
+
+- **Be specific**: Trigger moet exact zijn wat user zegt
+- **Clear steps**: Elke stap moet duidelijk output hebben
+- **Composable**: Denk hoe je skill samenwerkt met anderen
+- **Honest scope**: Zeg ook wat het NIET doet
+- **Error handling**: Wat gebeurt als een stap faalt?
+

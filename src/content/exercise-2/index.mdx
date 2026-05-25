@@ -1,0 +1,74 @@
+---
+title: "Figma-to-Code Sprint"
+description: "Vertaal een UI-ontwerp naar werkende React-componenten met AI"
+difficulty: 2
+estimatedTime: 30
+order: 2
+icon: "figma"
+learningObjective: "Je leert hoe je een visueel ontwerp systematisch vertaalt naar React-componenten met behulp van AI-tools voor code-generatie."
+moduleLinks: ["module-1"]
+successCriteria: ["UI-ontwerp is geanalyseerd op componenten", "Minimaal 3 React-componenten gebouwd", "Componenten zijn responsive", "Code is clean en herbruikbaar"]
+---
+
+## Achtergrond
+
+De sprong van ontwerp (Figma) naar werkende code (React) is voor veel developers een bottleneck. Traditioneel kopieert een developer pixels, kleur- en font-waarden handmatig over. Met AI kunnen we dit proces drastisch versnellen.
+
+Moderne AI-tools kunnen:
+- Een screenshot of Figma-export analyseren op componenten
+- React-code genereren met de juiste styling
+- Accessibility (a11y) hints geven
+- Responsive breakpoints suggeren
+
+De sleutel is dit proces systematisch aan te pakken: ontwerp analyseren → componenten definiëren → code genereren → itereren.
+
+## Opdracht
+
+Neem een UI-ontwerp (Figma, screenshot, of afbeelding) en vertaal het naar minimaal 3 herbruikbare React-componenten. Gebruik AI-tools om de code te genereren en je feedback loop te versnellen.
+
+Je hoeft geen volledige app te bouwen—focus op goede componenten met props en styling.
+
+Voorbeelden:
+- Een login-formulier met validatie
+- Een productkaart met afbeelding, titel, prijs en CTA-knop
+- Een navigatiebalk met responsieve mobile-menu
+- Een comment-sectie met avatar, tekst en reply-knop
+
+## Stappen
+
+1. **Analyseer het ontwerp** (5 minuten)
+   - Identificeer welke delen herbruikbare componenten zijn
+   - Maak een inventaris (bijv.: Button, Card, Avatar, Input)
+   - Noteer welke props elke component nodig heeft
+
+2. **Vraag AI om code-skelet** (5 minuten)
+   - Upload je ontwerp/screenshot naar Claude of ChatGPT
+   - Vraag: "Geef een React-component voor [component]. Gebruik Tailwind CSS."
+   - Zorg dat AI keuzes toelicht (waarom die spacing, die kleuren)
+
+3. **Implementeer en itereer** (15 minuten)
+   - Plak de gegenereerde code in je project
+   - Test in je browser—klopt het met het ontwerp?
+   - Vraag AI om aanpassingen: "De padding is te groot, maak het compacter"
+   - Zorg dat components responsive zijn (test op mobiel)
+
+4. **Maak componenten herbruikbaar** (5 minuten)
+   - Definieer props voor variaties (size, variant, disabled state)
+   - Voeg TypeScript types toe
+   - Test props door een component in meerdere toestanden te tonen
+
+## Tips
+
+- **Component-granulariteit**: Niet te groot, niet te klein. Een Button is een component, een hele pagina niet.
+- **Props over hardcoding**: In plaats van "text: 'Klik hier'" in de component, maak het een prop: `<Button text={label} />`.
+- **Tailwind snippets**: Vraag AI om Tailwind-klassen in plaats van inline CSS. Dit is sneller en onderhoudsbaarder.
+- **Responsive first**: Zorg dat elke component op mobiel, tablet en desktop goed uitziet. Vraag AI om breakpoints toe te voegen.
+- **Accessibility**: Vraag AI om `aria-labels`, `alt`-teksten en semantische HTML toe te voegen.
+
+## Deliverable
+
+Zet je componenten in een GitHub-repo of CodeSandbox. De reviewer moet:
+- Alle 3 components zien (apart bestand per component)
+- Props en hun types kunnen zien
+- Componenten responsive zien werken
+- Code-commentaar waarin je verklaart waarom AI bepaalde keuzes maakte

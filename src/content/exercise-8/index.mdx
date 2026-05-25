@@ -1,0 +1,282 @@
+---
+title: "Multi-Agent Team Ontwerpen"
+description: "Ontwerp een team van agents met Lead/Teammate rollen en taakdelegatie"
+difficulty: 4
+estimatedTime: 35
+order: 8
+icon: "users"
+learningObjective: "Je leert hoe je een multi-agent systeem ontwerpt met een Team Lead die taken delegeert aan gespecialiseerde Teammate agents."
+moduleLinks: ["module-4"]
+successCriteria: 
+  - "Architectuurdiagram met rollen is getekend"
+  - "Team Lead agent kan taken delegeren"
+  - "Minimaal 2 Teammate agents hebben specifieke expertise"
+  - "Communicatieprotocol tussen agents is gedefinieerd"
+---
+
+# Multi-Agent Team Ontwerpen
+
+In deze oefening ontwerp je een team van agents die samenwerken aan complexe taken. Een Team Lead-agent delegeert werk aan gespecialiseerde Teammates, elk met hun eigen expertise. Dit patroon is krachtig voor taken die veel verschillende vaardigheden vereisen.
+
+## Architectuur: Team Lead + Teammates
+
+```
+┌─────────────────────────────────────┐
+│  USER                               │
+└────────┬────────────────────────────┘
+         │
+    ┌────▼─────────┐
+    │  Team Lead   │
+    │  (Planner)   │
+    └────┬─────────┘
+         │
+    ┌────┴─────────────────────┬──────────────┐
+    │                          │              │
+┌───▼──────────┐   ┌──────────▼──┐   ┌──────▼───────┐
+│ Teammate 1   │   │ Teammate 2   │   │ Teammate 3   │
+│ (Specialist) │   │ (Specialist) │   │ (Specialist) │
+└──────────────┘   └──────────────┘   └──────────────┘
+```
+
+## Voorbeeld: Code Review Pipeline
+
+Stel je voor dat je een **multi-agent code review systeem** bouwt:
+
+### Team Lead: Review Coördinator
+
+```typescript
+const teamLeadSystemPrompt = `Je bent een Code Review Coordinator.
+Jouw taak is om pull requests te analyseren en ze door te sturen naar het juiste team.
+Je delegeert werk aan:
+1. SecurityReviewer - voor security issues
+2. PerformanceReviewer - voor performance problemen
+3. StyleReviewer - voor code style en best practices
+
+Analyse de PR, bepaal wat gecontroleerd moet worden, en vraag de specialisten.`;
+```
+
+### Teammate 1: Security Reviewer
+
+```typescript
+const securityReviewerPrompt = `Je bent een Security Expert.
+Je specialiteit is:
+- Vulnerability scanning
+- Input validation checks
+- Authentication & authorization patterns
+- SQL injection risks
+- CSRF/XSS prevention
+
+Controleer de gegeven code strikt op beveiligingsproblemen.`;
+```
+
+### Teammate 2: Performance Reviewer
+
+```typescript
+const performanceReviewerPrompt = `Je bent een Performance Expert.
+Je specialiteit is:
+- Algoritme-efficiëntie (Big O analysis)
+- Database query optimization
+- Memory leaks detection
+- API response times
+- Caching strategies
+
+Analyseer de gegeven code op prestatieproblemen.`;
+```
+
+### Teammate 3: Style Reviewer
+
+```typescript
+const styleReviewerPrompt = `Je bent een Code Style Specialist.
+Je specialiteit is:
+- Naming conventions
+- Function length & complexity
+- Documentation & comments
+- Design patterns
+- SOLID principles
+
+Zorg dat de code volgt de team-standaarden.`;
+```
+
+## Communicatieprotocol
+
+### 1. Team Lead stuurt delegatie
+
+```typescript
+interface DelegationRequest {
+  taskId: string;
+  reviewer: "security" | "performance" | "style";
+  context: string; // de PR-inhoud
+  instructions: string; // specifieke vragen
+}
+```
+
+### 2. Teammate voert taak uit
+
+```typescript
+interface TeammateResponse {
+  taskId: string;
+  reviewer: string;
+  findings: Finding[];
+  severity: "low" | "medium" | "high";
+  recommendation: string;
+}
+
+interface Finding {
+  line?: number;
+  code?: string;
+  issue: string;
+  solution?: string;
+}
+```
+
+### 3. Team Lead verzamelt en rapporteert
+
+```typescript
+interface FinalReport {
+  prTitle: string;
+  summary: string;
+  sections: {
+    security: TeammateResponse;
+    performance: TeammateResponse;
+    style: TeammateResponse;
+  };
+  overallRecommendation: "approve" | "request_changes" | "comment";
+}
+```
+
+## Implementatie: Agentenorkestratie
+
+```typescript
+import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic();
+
+// Creëer agenteninstanties
+const agents = {
+  teamLead: new Anthropic(),
+  security: new Anthropic(),
+  performance: new Anthropic(),
+  style: new Anthropic(),
+};
+
+async function runTeamReview(prCode: string, prTitle: string) {
+  // Stap 1: Team Lead analyseert en delegeert
+  const leadResponse = await agents.teamLead.messages.create({
+    model: "claude-3-5-sonnet-20241022",
+    max_tokens: 500,
+    system: teamLeadSystemPrompt,
+    messages: [
+      {
+        role: "user",
+        content: `Review PR: "${prTitle}"\n\nCode:\n${prCode}`,
+      },
+    ],
+  });
+
+  // Stap 2: Parallel agentenwerk
+  const [securityResult, performanceResult, styleResult] = await Promise.all([
+    // Security review
+    agents.security.messages.create({
+      model: "claude-3-5-sonnet-20241022",
+      max_tokens: 500,
+      system: securityReviewerPrompt,
+      messages: [
+        {
+          role: "user",
+          content: `Review deze code op beveiligingsproblemen:\n\n${prCode}`,
+        },
+      ],
+    }),
+    // Performance review
+    agents.performance.messages.create({
+      model: "claude-3-5-sonnet-20241022",
+      max_tokens: 500,
+      system: performanceReviewerPrompt,
+      messages: [
+        {
+          role: "user",
+          content: `Review deze code op prestatieproblemen:\n\n${prCode}`,
+        },
+      ],
+    }),
+    // Style review
+    agents.style.messages.create({
+      model: "claude-3-5-sonnet-20241022",
+      max_tokens: 500,
+      system: styleReviewerPrompt,
+      messages: [
+        {
+          role: "user",
+          content: `Review deze code op style & design patterns:\n\n${prCode}`,
+        },
+      ],
+    }),
+  ]);
+
+  // Stap 3: Team Lead verzamelt resultaten
+  const finalResponse = await agents.teamLead.messages.create({
+    model: "claude-3-5-sonnet-20241022",
+    max_tokens: 1000,
+    system: teamLeadSystemPrompt,
+    messages: [
+      {
+        role: "user",
+        content: `Je hebt reviews ontvangen. Samenvattend:
+
+SECURITY:
+${securityResult.content[0].type === "text" ? securityResult.content[0].text : ""}
+
+PERFORMANCE:
+${performanceResult.content[0].type === "text" ? performanceResult.content[0].text : ""}
+
+STYLE:
+${styleResult.content[0].type === "text" ? styleResult.content[0].text : ""}
+
+Geef nu een finaal oordeel en aanbeveling.`,
+      },
+    ],
+  });
+
+  return {
+    title: prTitle,
+    teamLeadAnalysis: leadResponse,
+    specialistReviews: {
+      security: securityResult,
+      performance: performanceResult,
+      style: styleResult,
+    },
+    finalReport: finalResponse,
+  };
+}
+
+// Voer team uit
+const review = await runTeamReview(
+  "function add(a, b) { return a + b; }",
+  "Add simple calculator function"
+);
+console.log(JSON.stringify(review, null, 2));
+```
+
+## Je Eigen Team Ontwerpen
+
+Kies een complex domein en ontwerp je team:
+
+1. **Identificeer de taak**: bijv. inhoudsbeheer, productanalyse, software architectuur
+2. **Definieer rollen**: wat is de Team Lead? Wie zijn de 3-4 Teammates?
+3. **Specificeer expertise**: welke tools/kennis heeft elke Teammate?
+4. **Teken architectuur**: visualiseer communicatiestromen
+5. **Definieer protocol**: hoe praten agents met elkaar?
+
+## Voordelen van Multi-Agent Teams
+
+✅ **Schaal**: Complexe taken opsplitsen in hanteerbare stukken  
+✅ **Specialisatie**: Elke agent fokust op één gebied  
+✅ **Parallellisme**: Meerdere agents werken tegelijk  
+✅ **Mentaliteit**: Agents samen denken beter dan één agent  
+
+## Volgende Stappen
+
+- Voeg feedback-loops toe (agents corrigeren elkaar)
+- Implementeer conflict-resolutie
+- Maak tools per agent (niet gedeeld)
+- Voeg retry-logica en timeouts toe

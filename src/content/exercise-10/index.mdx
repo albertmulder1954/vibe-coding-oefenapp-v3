@@ -1,0 +1,100 @@
+---
+title: "RAG Evaluatie & Optimalisatie"
+description: "Evalueer en optimaliseer RAG-kwaliteit met RAGAS-metrics"
+difficulty: 4
+estimatedTime: 35
+order: 10
+icon: "bar-chart-3"
+learningObjective: "Je leert hoe je de kwaliteit van een RAG-systeem meet met RAGAS-metrics (faithfulness, relevancy, recall) en gericht optimaliseert."
+moduleLinks: ["module-5"]
+successCriteria: ["RAGAS-metrics zijn berekend voor het RAG-systeem", "Faithfulness score is geanalyseerd", "Minimaal 2 optimalisaties zijn doorgevoerd", "Verbetering is meetbaar aangetoond"]
+---
+
+# RAG Evaluatie & Optimalisatie
+
+Het bouwen van een werkend RAG-systeem is één ding, maar hoe weet je of het *goed* werkt? In deze oefening leer je hoe je de kwaliteit systematisch meet en verbetert met RAGAS-metrics.
+
+## Wat is RAGAS?
+
+**RAGAS** (Retrieval-Augmented Generation Assessment) is een raamwerk voor het evalueren van RAG-systemen. Het berekent drie kritieke metrics:
+
+- **Faithfulness** - In hoeverre geeft de gegenereerde response alleen informatie weer die in de retrieved documenten staat (geen hallucinations)?
+- **Relevancy** - Hoe relevant zijn de geretrievde chunks voor de gegeven vraag?
+- **Recall** - Hoeveel van de relevante informatie is teruggezocht uit je kennisbank?
+
+## Stap 1: Test Set Samenstellen
+
+Maak eerst een test set met vragen en ground truth antwoorden:
+
+```python
+test_set = [
+    {
+        "question": "Wat zijn de voornaamste voordelen van RAG?",
+        "ground_truth": "RAG combineert retrieval van externe documenten met generatie..."
+    },
+    {
+        "question": "Hoe verschilt RAG van fine-tuning?",
+        "ground_truth": "RAG werkt met statische kennisbanken, fine-tuning past het model aan..."
+    }
+]
+```
+
+**Tip:** Zorg dat je minimaal 10-15 vragen hebt voor statistisch relevante resultaten.
+
+## Stap 2: RAGAS Score Berekenen
+
+Met LangChain en de RAGAS-library:
+
+```python
+from ragas.metrics import faithfulness, relevancy, recall
+from ragas import evaluate
+
+results = evaluate(
+    dataset=test_set,
+    metrics=[faithfulness, relevancy, recall],
+    llm=your_llm,  # Gebruik dezelfde LLM als je RAG
+    embeddings=your_embeddings
+)
+
+print(f"Faithfulness: {results['faithfulness']}")
+print(f"Relevancy: {results['relevancy']}")
+print(f"Recall: {results['recall']}")
+```
+
+## Stap 3: Bottlenecks Identificeren
+
+Analyseer welke metric het laagst scoort:
+
+- **Lage faithfulness?** → Retriever haalt irrelevante documenten op
+- **Lage relevancy?** → Chunking-strategie is suboptimaal
+- **Lage recall?** → Embeddings-model is niet geschikt, of chunking is te agressief
+
+## Stap 4: Optimalisaties Doorvoeren
+
+Probeer minimaal twee van deze:
+
+1. **Chunking verbeteren**: Gebruik semantic chunking in plaats van vaste grootte
+2. **Re-ranking**: Voeg een cross-encoder toe die top-5 documents re-rankt
+3. **Prompt tuning**: Wen je generator af om minder hallucinations te produceren
+4. **Embeddings-model**: Switch naar een beter model (bv. `text-embedding-3-large`)
+
+## Stap 5: Iteratie & Meten
+
+Na elke optimalisatie: bereken RAGAS-scores opnieuw. Documenteer de verandering:
+
+```python
+results_before = evaluate(...)  # Score: 0.72
+# [optimization applied]
+results_after = evaluate(...)   # Score: 0.81
+improvement = results_after - results_before
+print(f"Verbetering: +{improvement:.2%}")
+```
+
+## Succes-criteria
+
+✓ Je hebt RAGAS-metrics voor je RAG-systeem berekend
+✓ Je hebt faithfulness-score geanalyseerd en begrepen waar hallucinations optreden
+✓ Je hebt minimaal 2 optimalisaties doorgevoerd (bv. betere chunking + re-ranking)
+✓ Je hebt meetbare verbetering aangetoond (minimaal +5% in één metric)
+
+Veel succes met het optimaliseren van je RAG-systeem!

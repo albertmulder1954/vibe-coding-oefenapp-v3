@@ -1,0 +1,171 @@
+---
+title: "Capstone: Full-Stack AI Product"
+description: "Bouw een complete AI-applicatie met MCP, agents of RAG in een sprint"
+difficulty: 5
+estimatedTime: 60
+order: 12
+icon: "rocket"
+learningObjective: "Je past alle geleerde technieken toe in een sprint om een productie-waardig AI-product te bouwen met database, API, en minimaal één geavanceerde AI-integratie."
+moduleLinks: ["module-6"]
+successCriteria: ["Applicatie heeft een werkende frontend en backend", "Database is geïmplementeerd met migraties", "Minimaal één AI-integratie (MCP, agent of RAG)", "Applicatie is deploybaar", "Code bevat tests"]
+---
+
+# Capstone: Full-Stack AI Product
+
+Dit is je finale sprint. Je bouwt een **productie-waardig AI-product** met een volledige stack: frontend, backend, database, en minstens één geavanceerde AI-integratie. Kies je onderwerp en sprint!
+
+## Project Opties
+
+Kies **één** van deze drie concepten, of breng je eigen idea:
+
+### Optie 1: RAG-Powered Knowledge Base
+
+**Wat:** Een AI-chatbot die vragen beantwoordt op basis van jouw eigen documenten/wiki.
+
+**Stack:**
+- Frontend: Next.js met chat UI (Vercel AI SDK of streaming)
+- Backend: Python FastAPI met LangChain RAG
+- Database: PostgreSQL + pgvector voor embeddings
+- AI: Retrieval-Augmented Generation (RAG)
+
+**MVP Features:**
+- Upload PDF/document
+- Chat interface om vragen te stellen
+- Sources weergeven (welke chunks zijn gebruikt)
+- Feedback loop (user geeft aan of antwoord klopt)
+
+### Optie 2: Agent Dashboard
+
+**Wat:** Dashboard waar agents automatisch taken delegeren en uitvoeren (email sturen, data analyseren, reports genereren).
+
+**Stack:**
+- Frontend: Next.js dashboard met real-time task status
+- Backend: FastAPI met Claude API + tool use
+- Database: PostgreSQL voor task history
+- AI: Agents met tool-use capabilities
+
+**MVP Features:**
+- Task creator (define wat agent moet doen)
+- Live agent execution monitoring
+- Tool execution log
+- Output generatie (PDF report, email draft)
+
+### Optie 3: MCP-Integrated Tool
+
+**Wat:** Web app die MCP (Model Context Protocol) tools integreert voor externe data/services.
+
+**Stack:**
+- Frontend: Next.js UI
+- Backend: Node.js server met MCP client
+- Database: SQLite of PostgreSQL
+- AI: Claude met MCP-geïntegreerde tools
+
+**MVP Features:**
+- MCP tool discovery & listing
+- Tool execution via UI
+- Result caching
+- API endpoint voor tool access
+
+## Sprint Timeline (60 minuten)
+
+```
+00:00-10:00  Planning & Setup
+  - Definieer scope (core features only)
+  - Setup project (Next.js + FastAPI/Node.js)
+  - Design data model
+
+10:00-50:00  Building
+  - Backend API & database (20 min)
+  - Frontend UI (20 min)
+  - AI integration (10 min)
+
+50:00-60:00  Testing & Deploy
+  - Unit tests (5 min)
+  - Deploy (Vercel frontend, Railway/Heroku backend) (5 min)
+```
+
+## Essentiële Skills (Review)
+
+✓ **Database**: Migrations, CRUD operations, relationships
+✓ **API Design**: RESTful endpoints, error handling
+✓ **Frontend**: Forms, state management, async handling
+✓ **AI Integration**: LLM API calls, streaming, tool use
+✓ **Deployment**: Environment variables, connection strings
+✓ **Testing**: Unit tests, integration tests
+
+## Code Standards
+
+- **No hardcoded secrets**: Use `.env` files, never commit API keys
+- **Error handling**: Try-catch, meaningful error messages
+- **Logging**: Log important events (API calls, errors)
+- **Documentation**: README with setup, env vars, how to run
+
+## Example: RAG Chatbot Structure
+
+```
+my-rag-chatbot/
+├── frontend/
+│   ├── app/chat/page.tsx
+│   ├── components/ChatUI.tsx
+│   └── lib/api.ts
+├── backend/
+│   ├── main.py (FastAPI)
+│   ├── rag_chain.py (LangChain RAG)
+│   ├── db.py (PostgreSQL)
+│   └── requirements.txt
+├── .env.example
+├── docker-compose.yml (optional)
+└── README.md
+```
+
+## Deployment Checklist
+
+Before pushing live:
+
+- [ ] All environment variables configured (no hardcoded secrets)
+- [ ] Database migrations run successfully
+- [ ] API endpoints tested (Postman or curl)
+- [ ] Frontend builds without errors (`npm run build`)
+- [ ] Tests pass (`npm test` or `pytest`)
+- [ ] CORS configured correctly (if separate frontend/backend)
+- [ ] Error pages / 404 handled
+- [ ] Logging enabled
+
+## What NOT to Do
+
+❌ Don't overengineer—focus on core MVP
+❌ Don't skip database—persistence is critical
+❌ Don't hardcode API keys
+❌ Don't ship without tests
+❌ Don't ignore error handling
+
+## Success Criteria
+
+✓ Frontend loads without errors
+✓ Backend API responds to requests
+✓ Database persists data across restarts
+✓ AI integration works (chat/agents/MCP)
+✓ Application is deployed & accessible
+✓ Code includes unit tests
+✓ README explains how to run locally
+✓ No console errors in production
+
+## Resources
+
+- **Next.js**: https://nextjs.org/docs
+- **FastAPI**: https://fastapi.tiangolo.com/
+- **LangChain**: https://python.langchain.com/docs/get_started
+- **Vercel Deploy**: https://vercel.com/docs/concepts/deployments/overview
+- **Railway**: https://railway.app/docs
+
+## Final Push
+
+You've learned:
+- Building RAG systems
+- Designing agents with tool use
+- Integration patterns with LLMs
+- Evaluating AI quality
+- Testing production code
+- Deployment & scaling
+
+Now go build something **awesome** that solves a real problem. Good luck!

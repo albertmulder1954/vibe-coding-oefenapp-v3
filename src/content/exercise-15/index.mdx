@@ -1,0 +1,95 @@
+---
+title: "Agentic RAG Systeem"
+description: "Combineer agents + RAG in een autonoom kennissysteem"
+difficulty: 5
+estimatedTime: 60
+order: 15
+icon: "zap"
+learningObjective: "Je leert hoe je een agentic RAG-systeem bouwt waarin een AI-agent autonoom beslist welke kennisbronnen te raadplegen en hoe antwoorden te synthetiseren."
+moduleLinks: ["module-4", "module-5"]
+successCriteria: ["Agent kan autonoom beslissen welke bronnen te raadplegen", "RAG-pipeline is geïntegreerd als agent-tool", "Systeem kan multi-hop vragen beantwoorden", "Antwoorden bevatten bronverwijzingen"]
+---
+
+## Achtergrond
+
+Een **Agentic RAG System** combineert twee krachtige concepten:
+
+1. **RAG (Retrieval-Augmented Generation)**: Ophalen van relevante documenten en deze als context gebruiken voor betere antwoorden
+2. **Agent**: AI-systeem dat autonoom tools/functies kan aanroepen om taken op te lossen
+
+In agentic RAG maakt de agent zelf besluiten over:
+- **Wanneer** retrieval nodig is (niet altijd!)
+- **Welke** kennisbron te raadplegen (documents, databases, APIs)
+- **Hoe** informatie uit meerdere bronnen te synthetiseren (multi-hop reasoning)
+- **Wat** te rapporteren en hoe bronnen toe te schrijven
+
+Dit verschilt van eenvoudige RAG waar je altijd alles ophaalt. Agentic RAG is intelligenter en efficiënter.
+
+## Opdracht
+
+Bouw een agentic RAG-systeem dat:
+1. Vragen van gebruikers ontvangt
+2. Beslist of retrieval nodig is
+3. Bepaalt welke kennis-sources te gebruiken
+4. Haalt meerdere documenten op
+5. Synthetiseert antwoorden met bronverwijzingen
+6. Multi-hop vragen kan beantwoorden (vraag > bronnen > volgende vraag > bronnen > antwoord)
+
+Voorbeelddomein:
+- **Knowledge base**: Bedrijfshandboek, FAQs, product docs
+- **Agent**: Vraagt "Wat is het retournebeleid?" > Agent roept RAG tool aan > Haalt docs op > Leest policy > Bepaalt extra info nodig? > Vraagt RAG opnieuw > Synthetiseert antwoord
+
+## Stappen
+
+1. **Zet agent framework op** (10 minuten)
+   - Kies: Anthropic Agents SDK, LangChain Agents, AutoGPT, of eigen implementation
+   - For Anthropic: Gebruik Claude 3.5 Sonnet of Opus met tool_use
+   - Define agent tools (retrieve, synthesize, etc.)
+
+2. **Implementeer RAG pipeline als tool** (15 minuten)
+   - Maak embedding-index van documenten (vector DB: Pinecone, Weaviate, Chroma, etc.)
+   - Implementeer `retrieve_documents(query)` tool
+   - Voeg BM25/keyword search als fallback toe
+   - Tool returnt top-K relevante documenten met metadata
+
+3. **Agent logic: Decision making** (15 minuten)
+   - Agent ontvangt user query
+   - Evalueert: "Need I retrieve documents?"
+   - Bepaalt: "Which sources? What specifics?"
+   - Voert retrieval uit via tool
+   - Analyzeert resultaat: "Is dit voldoende? Moet ik meer weten?"
+   - Roept optioneel opnieuw RAG aan (multi-hop)
+
+4. **Antwoord-synthese met bronverwijzingen** (15 minuten)
+   - Agent genereert antwoord gebaseerd op retrieved docs
+   - Voegt citations toe: "According to [doc_id: handbook.pdf, section 3.2]..."
+   - Structureert antwoord helder
+   - Optioneel: confidence score per claim
+
+5. **Integratie & testing** (5 minuten)
+   - Zet REST API op (FastAPI, Express) of CLI tool
+   - Test multi-hop questions
+   - Verify citations zijn accurate
+   - Test edge cases (no relevant docs, contradictory info, etc.)
+
+## Tips
+
+- **Multi-hop reasoning**: Agent moet kunnen zeggen "I need more info" en opnieuw retrieval aanroepen. Dit is wat agent-ness betekent
+- **Source attribution**: Slecht: "Dit is het beleid". Goed: "Dit is het beleid [Handbook sec 3.2, updated 2024]"
+- **Vector embeddings**: Kies sterke embedding model (OpenAI ada-002, Cohere, Voyage). Betere embeddings = betere retrieval
+- **Combining sources**: Als 2 docs tegenspreken, laat agent dit rapporteren
+- **Performance**: Cache retrieved documents zodat herhaalde vragen sneller gaan
+- **Evaluation**: Test op 10-20 vragen. Meet retrieval relevance, answer quality, citation accuracy
+
+## Deliverable
+
+Deploy je agentic RAG systeem en lever in:
+1. GitHub repo met code
+2. Demo video of screenshot van werkend systeem
+3. 5 test-vragen met agent responses (inclusief tool aanroepen + citations)
+4. Beschrijving van:
+   - Hoe agent besluit retrieval te doen
+   - Multi-hop reasoning voorbeeld
+   - Vector DB keuze en waarom
+   - Citation implementation
+5. Performance metrics: Average retrieval latency, citation accuracy %, multi-hop success rate

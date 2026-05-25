@@ -1,0 +1,102 @@
+---
+title: "VS Code Extension Maken"
+description: "Bouw een VS Code extensie met AI-functionaliteit"
+difficulty: 4
+estimatedTime: 45
+order: 14
+icon: "code-2"
+learningObjective: "Je leert hoe je een VS Code extensie bouwt die AI-functionaliteit integreert, zoals code-analyse, documentatie-generatie of refactoring-suggesties."
+moduleLinks: ["module-3"]
+successCriteria: ["Extension laadt correct in VS Code", "Minimaal 1 command is geregistreerd", "AI-integratie is werkend (API-aanroep)", "Extension heeft een README met installatie-instructies"]
+---
+
+## Achtergrond
+
+VS Code extensies kunnen de editor uitbreiden met custom commands, syntax highlighting, langguage servers, en meer. Een VS Code extensie met AI-functionaliteit kan:
+- Code analyzeren en suggesties doen
+- Automatisch documentatie genereren
+- Code refactoring voorstellen
+- Inline code-explanations tonen
+
+De extensie architecture bestaat uit:
+- **package.json**: Metadata (naam, versie, dependencies, commandos)
+- **extension.ts**: Main code die commands registreert
+- **Activatie event**: Wanneer extensie laadt (on startup, on command, etc.)
+- **Webview**: Optional UI voor complexere features
+
+Je bouwt mit TypeScript/JavaScript en bundelt met webpack.
+
+## Opdracht
+
+Bouw een VS Code extensie die AI-functionaliteit integreert. Voorbeelden:
+- **Code Explainer**: Selecteer code, run command, Claude legt uit wat het doet
+- **Doc Generator**: Maak JSDoc comments automatisch voor functies
+- **Refactor Suggester**: Geef refactoring-suggesties voor geselecteerde code
+- **Code Quality Checker**: Analyseer code op best practices en wijs op issues
+
+Minimaal requirement: Extensie moet geladen kunnen worden in VS Code en minstens 1 command hebben die AI aanroept.
+
+## Stappen
+
+1. **Zet extension project op** (5 minuten)
+   - Gebruik `yo` generator: `npm install -g yo generator-code`
+   - Run: `yo code`
+   - Kies TypeScript template
+   - Dit genereert boilerplate
+
+2. **Registreer een command in package.json** (5 minuten)
+   - In `package.json`, voeg command toe onder `contributes.commands`:
+   ```json
+   "commands": [
+     {
+       "command": "my-extension.explainCode",
+       "title": "Explain this code"
+     }
+   ]
+   ```
+
+3. **Implementeer command handler in extension.ts** (10 minuten)
+   - Verkrijg selected text uit editor
+   - Voeg command handler toe:
+   ```typescript
+   vscode.commands.registerCommand('my-extension.explainCode', async () => {
+     const editor = vscode.window.activeTextEditor;
+     const selection = editor.document.getText(editor.selection);
+     const response = await callAI(selection);
+     vscode.window.showInformationMessage(response);
+   });
+   ```
+
+4. **Integreer AI API-aanroep** (15 minuten)
+   - Gebruik Anthropic SDK of fetch naar Claude API
+   - Voeg API key handling toe (environment variable of user input)
+   - Call AI API met selected code
+   - Toon response in output panel of webview
+
+5. **Test extensie lokaal** (10 minuten)
+   - Press F5 in VS Code (dit opent debug window)
+   - Test command (Cmd+Shift+P, type je command)
+   - Check output/messages
+   - Test foutafhandeling
+
+## Tips
+
+- **package.json schema**: VS Code valideert je package.json. Houd het in sync met code
+- **Webview**: Voor complex UI (chat, preview), gebruik Webview panels in plaats van popup messages
+- **Configuration**: Laat users API key instellen via `vscode.workspace.getConfiguration()`
+- **Error handling**: Toon duidelijk wat fout gaat (netwerk error, invalid API key, etc.)
+- **Icon**: Voeg extension icon (128x128 PNG) toe in `images/` folder
+- **Test scenarios**: Test met lege selection, grote files, syntax errors
+
+## Deliverable
+
+Push je extensie naar GitHub en lever in:
+1. Link naar GitHub repo
+2. Extension werkt in debug mode (F5 screenshot)
+3. Screenshot van output/result van AI-command
+4. README met:
+   - Wat de extension doet
+   - Hoe te installeren en debuggen
+   - Hoe API key in te stellen
+   - Voorbeeld van output
+5. Minimaal 1 command geregistreerd en werkend

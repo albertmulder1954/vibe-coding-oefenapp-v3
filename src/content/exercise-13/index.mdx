@@ -1,0 +1,74 @@
+---
+title: "Cross-Platform: PWA Bouwen"
+description: "Maak een Progressive Web App met offline support"
+difficulty: 3
+estimatedTime: 45
+order: 13
+icon: "smartphone"
+learningObjective: "Je leert hoe je een Progressive Web App (PWA) bouwt met service workers, caching-strategieën en offline functionaliteit."
+moduleLinks: ["module-1"]
+successCriteria: ["App heeft een geldig web app manifest", "Service worker is geregistreerd en actief", "App werkt offline met gecachte content", "App is installeerbaar op mobiel"]
+---
+
+## Achtergrond
+
+Een Progressive Web App (PWA) combineert het beste van web en native apps. PWAs werken offline, zijn installeerbaar op je homescreen, gebruiken push-notificaties en hebben toegang tot device-hardware. Ze zijn sneller dan traditionele websites en werken op elk apparaat.
+
+PWAs bouwen bestaat uit drie kernonderdelen:
+- **Web App Manifest**: Metadata over je app (naam, icoon, thema kleur, display mode)
+- **Service Worker**: JavaScript-worker die network requests intercepteert en offline caching handelt
+- **HTTPS**: Vereist voor service workers uit veiligheidsredenen
+
+Google Lighthouse rapporteert of je app PWA-criteria volgt. Dit is goed voor SEO, user engagement en ziet er professioneel uit.
+
+## Opdracht
+
+Converteer een bestaande web app naar een PWA of bouw een eenvoudige PWA vanaf nul. De app moet offline werken en installeerbaar zijn op desktop en mobiel.
+
+Voorbeeldideeën:
+- Een todos-app met offline sync
+- Een weerapp met gecachte locaties
+- Een notitieboek met offline opslag
+- Een receptenzoeker met offline database
+
+## Stappen
+
+1. **Maak een web app manifest** (10 minuten)
+   - Maak `public/manifest.json`
+   - Voeg app metadata in: naam, korte naam, beschrijving, iconen, kleur, display mode
+   - Link manifest in `<head>` van je HTML/Next.js app
+
+2. **Registreer een service worker** (15 minuten)
+   - Maak `public/sw.js` of `src/service-worker.ts` (afhankelijk van je framework)
+   - Registreer in je app's entry point: `navigator.serviceWorker.register('/sw.js')`
+   - Test registratie in DevTools (Application > Service Workers)
+
+3. **Implementeer caching-strategie** (15 minuten)
+   - **Cache First**: Laad uit cache, fallback naar network (voor statische assets)
+   - **Network First**: Probeer network, fallback naar cache (voor API calls)
+   - Intercept fetch events en use caches API
+   - Voeg offline fallback page toe (vb. offline.html)
+
+4. **Test offline functionaliteit** (5 minuten)
+   - Zet DevTools offline
+   - Refresh pagina en check of content laadt
+   - Navigeer tussen pagina's
+   - Controleer Lighthouse PWA-scores
+
+## Tips
+
+- **Manifest-iconen**: Maak iconen in 192x192 en 512x512 pixels (PNG)
+- **Service worker update**: Gebruikers krijgen oude cached versie totdat ze refresh. Implementeer update-check logic
+- **Workbox library**: Simplify service worker code met Google Workbox (auto-caching patterns)
+- **Testing**: DevTools offline mode is je beste vriend. Test elke pagina offline
+- **Lighthouse**: Run Lighthouse audit (DevTools > Lighthouse) en controleer PWA-checklist
+- **HTTPS vereist**: Service workers werken alleen op HTTPS (localhost is exception)
+
+## Deliverable
+
+Deploy je PWA naar Vercel of netlify en lever in:
+1. Link naar live PWA
+2. Screenshot van Lighthouse PWA-audit (score >= 90)
+3. Screenshot van DevTools Service Workers tab (status: active)
+4. Screenshot van offline mode (app laadt en werkt zonder network)
+5. Korte beschrijving van je caching-strategie

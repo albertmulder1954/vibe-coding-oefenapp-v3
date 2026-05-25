@@ -1,0 +1,80 @@
+---
+title: "Database Schema Bouwen"
+description: "Ontwerp en implementeer een genormaliseerd databaseschema met Supabase"
+difficulty: 2
+estimatedTime: 30
+order: 3
+icon: "database"
+learningObjective: "Je leert hoe je een genormaliseerd relationeel databaseschema ontwerpt en implementeert met AI-ondersteuning in Supabase."
+moduleLinks: ["module-2"]
+successCriteria: ["Schema is genormaliseerd (minimaal 3NF)", "Relaties zijn correct gedefinieerd met foreign keys", "Indexen zijn toegevoegd op veelgebruikte kolommen", "Migratie-bestand is aangemaakt"]
+---
+
+## Achtergrond
+
+Een goed databaseschema is het fundament van elke app. Een slecht schema zorgt voor langsame queries, datainconsistenties en later refactoring-ellende.
+
+Normalisatie betekent data zo ordenen dat je redundantie vermijdt en integriteit behoudt. De meeste apps hoeven maar tot 3NF (Third Normal Form) te gaan.
+
+AI kan hier helpen:
+- Entity-Relationship Diagrammen (ERD) analyseren
+- Redundantie spotten in je schema
+- Foreign keys en constraints suggereren
+- Indexes voor performance aanbevelen
+- SQL migraties genereren
+
+## Opdracht
+
+Ontwerp een genormaliseerd databaseschema voor een sample-applicatie. Implementeer het in Supabase en genereer migrations. Je schema moet logisch, performant en schaalbaar zijn.
+
+Voorbeeldapps:
+- Taakmanager: users, projects, tasks, comments
+- Blog-platform: users, posts, comments, categories, tags
+- E-commerce: users, products, orders, orderItems, reviews
+- Event-scheduler: users, events, attendees, invitations
+
+## Stappen
+
+1. **Definieer entities en attributes** (5 minuten)
+   - Wat zijn de kernobjecten? (bijv. User, Post, Comment)
+   - Welke velden heeft elk object? (bijv. User: id, email, name, createdAt)
+   - Noteer datatypes (VARCHAR, INT, TIMESTAMP, BOOLEAN)
+
+2. **Teken een rough ERD** (5 minuten)
+   - Schets relaties met potlood/papier of een tool
+   - Markeer: one-to-many (1:N), many-to-many (M:N)
+   - Voorbeeld: 1 User → N Posts, 1 Post → N Comments
+
+3. **Vraag AI om normalisatie-feedback** (5 minuten)
+   - Upload je schema
+   - Vraag: "Zit hier redundantie in? Moet ik dit splitsen in meerdere tabellen?"
+   - AI helpt je 3NF bereiken
+
+4. **Implementeer in Supabase** (10 minuten)
+   - Open Supabase SQL Editor
+   - Schrijf CREATE TABLE statements voor elke entiteit
+   - Voeg PRIMARY KEYS, FOREIGN KEYS en CONSTRAINTS toe
+   - Definieer INDEXES op veelgebruikte kolommen (user_id, created_at)
+
+5. **Genereer migrations** (5 minuten)
+   - Exporteer je schema als SQL-migratie
+   - Test dat migrations schoon draaien op een lege database
+   - Voeg seed-data toe als test
+
+## Tips
+
+- **Normalisatie stappen**: 1NF (geen repeating groups) → 2NF (geen partial dependencies) → 3NF (geen transitive dependencies). Vraag AI waarom een change naar 3NF leidt.
+- **Foreign keys enforced**: Zet FOREIGN KEY constraints. Dit voorkomt data-inconsistenties ('orphaned' records).
+- **Indexing**: Plaats indexes op kolommen die je in WHERE clauses gebruikt (user_id, created_at). Te veel indexes vertraagt writes.
+- **Timestamps**: Voeg always `created_at` en `updated_at` kolommen toe. Dit helpt audit trails.
+- **Soft deletes**: In plaats van records te verwijderen, voeg `deleted_at` toe. Dit voorkomt data-verlies.
+
+## Deliverable
+
+Upload je:
+1. **Schema design** (ERD-diagram of tekstbeschrijving)
+2. **SQL-migratie-bestand** met alle CREATE TABLE statements
+3. **Kort verslag** waarin je verklaart:
+   - Waarom je zo normaliseerde
+   - Welke indexes je hebt toegevoegd en waarom
+   - Hoe AI je geholpen heeft

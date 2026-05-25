@@ -1,0 +1,373 @@
+---
+title: "RAG Pipeline Bouwen"
+description: "Bouw een RAG-systeem met embeddings, vector store en retrieval"
+difficulty: 4
+estimatedTime: 35
+order: 9
+icon: "brain"
+learningObjective: "Je leert hoe je een Retrieval-Augmented Generation pipeline bouwt met document-ingestie, embeddings, vector opslag en contextrijke antwoorden."
+moduleLinks: ["module-5"]
+successCriteria: 
+  - "Documenten worden correct gechunkt"
+  - "Embeddings worden gegenereerd en opgeslagen"
+  - "Retrieval retourneert relevante passages"
+  - "Gegenereerde antwoorden gebruiken de opgehaalde context"
+---
+
+# RAG Pipeline Bouwen
+
+RAG (Retrieval-Augmented Generation) is een krachtig patroon waarmee je AI-systemen grondingskracht geeft door relevante documenten op te halen voordat je een antwoord genereert. In plaats van alleen op trainingdata of huist kennis te vertrouwen, zoekt RAG eerst in een kennisbank.
+
+## Waarom RAG?
+
+- **Actualiteit**: Gebruik recente documenten zonder herfinetuning
+- **Nauwkeurigheid**: Basis antwoorden in echte data
+- **Controleerbaarheid**: Voeg bronnen toe aan antwoorden
+- **Domeinspecificiteit**: Grond in je eigen documenten
+
+## RAG Pipeline-architectuur
+
+```
+┌──────────────────┐
+│  Documenten      │
+│  (PDF, txt, etc) │
+└────────┬─────────┘
+         │
+    ┌────▼─────────┐
+    │  Chunking    │  ← splits in ~300-token stukken
+    │  (splitting) │
+    └────┬─────────┘
+         │
+    ┌────▼──────────────┐
+    │  Embeddings      │ ← convert tekst → vectoren
+    │  (OpenAI/local)  │
+    └────┬──────────────┘
+         │
+    ┌────▼──────────────────┐
+    │  Vector Store        │ ← opslag (pgvector/Pinecone)
+    │  (indexed search)    │
+    └──────────────────────┘
+         ▲
+         │
+    ┌────┴──────────────┐
+    │  User Query       │
+    │  → Embedding      │
+    │  → Similarity     │
+    │  → Top K          │
+    └────┬──────────────┘
+         │
+    ┌────▼──────────────────┐
+    │  Context Injection   │
+    │  (in prompt)         │
+    └────┬──────────────────┘
+         │
+    ┌────▼──────────────┐
+    │  LLM              │
+    │  → Answer         │
+    │  + Sources        │
+    └──────────────────┘
+```
+
+## Stap 1: Documenten Laden en Splitsen
+
+```typescript
+import fs from "fs";
+import path from "path";
+
+interface Chunk {
+  id: string;
+  text: string;
+  metadata: {
+    source: string;
+    page?: number;
+    chunkIndex: number;
+  };
+}
+
+// Eenvoudige chunking: splits op basis van tokenschatting
+function chunkDocument(text: string, source: string, chunkSize: number = 300): Chunk[] {
+  const chunks: Chunk[] = [];
+  const words = text.split(/\s+/);
+  let currentChunk = "";
+  let chunkIndex = 0;
+
+  for (const word of words) {
+    if ((currentChunk + " " + word).split(" ").length > chunkSize) {
+      if (currentChunk.trim()) {
+        chunks.push({
+          id: `${source}-chunk-${chunkIndex}`,
+          text: currentChunk.trim(),
+          metadata: { source, chunkIndex },
+        });
+        chunkIndex++;
+      }
+      currentChunk = word;
+    } else {
+      currentChunk += " " + word;
+    }
+  }
+
+  if (currentChunk.trim()) {
+    chunks.push({
+      id: `${source}-chunk-${chunkIndex}`,
+      text: currentChunk.trim(),
+      metadata: { source, chunkIndex },
+    });
+  }
+
+  return chunks;
+}
+
+// Laad meerdere documenten
+function loadDocuments(directory: string): Chunk[] {
+  const allChunks: Chunk[] = [];
+
+  const files = fs.readdirSync(directory).filter((f) => f.endsWith(".txt"));
+
+  for (const file of files) {
+    const filePath = path.join(directory, file);
+    const text = fs.readFileSync(filePath, "utf-8");
+    const chunks = chunkDocument(text, file);
+    allChunks.push(...chunks);
+  }
+
+  return allChunks;
+}
+
+// Laad documenten
+const documents = loadDocuments("./documents");
+console.log(`Geladen ${documents.length} chunks`);
+```
+
+## Stap 2: Embeddings Genereren
+
+```typescript
+import OpenAI from "openai";
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+interface ChunkWithEmbedding extends Chunk {
+  embedding: number[];
+}
+
+async function generateEmbeddings(
+  chunks: Chunk[]
+): Promise<ChunkWithEmbedding[]> {
+  const chunksWithEmbeddings: ChunkWithEmbedding[] = [];
+
+  for (let i = 0; i < chunks.length; i += 20) {
+    const batch = chunks.slice(i, i + 20);
+
+    const response = await openai.embeddings.create({
+      model: "text-embedding-3-small",
+      input: batch.map((c) => c.text),
+    });
+
+    for (let j = 0; j < batch.length; j++) {
+      chunksWithEmbeddings.push({
+        ...batch[j],
+        embedding: response.data[j].embedding,
+      });
+    }
+
+    console.log(
+      `Gegenereerd embeddings: ${chunksWithEmbeddings.length}/${chunks.length}`
+    );
+  }
+
+  return chunksWithEmbeddings;
+}
+
+const chunksWithEmbeddings = await generateEmbeddings(documents);
+```
+
+## Stap 3: Vector Store Setup (PostgreSQL + pgvector)
+
+```typescript
+import postgres from "postgres";
+
+interface VectorStore {
+  sql: ReturnType<typeof postgres>;
+  insert: (chunks: ChunkWithEmbedding[]) => Promise<void>;
+  search: (query: number[], limit: number) => Promise<Chunk[]>;
+}
+
+async function setupVectorStore(): Promise<VectorStore> {
+  const sql = postgres({
+    host: process.env.DB_HOST || "localhost",
+    port: parseInt(process.env.DB_PORT || "5432"),
+    database: process.env.DB_NAME || "rag_db",
+    username: process.env.DB_USER || "postgres",
+    password: process.env.DB_PASSWORD,
+  });
+
+  // Maak vector extensie aan
+  await sql`CREATE EXTENSION IF NOT EXISTS vector`;
+
+  // Maak tabel
+  await sql`
+    CREATE TABLE IF NOT EXISTS document_chunks (
+      id TEXT PRIMARY KEY,
+      text TEXT NOT NULL,
+      source TEXT NOT NULL,
+      chunk_index INT,
+      embedding vector(1536),
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+  `;
+
+  // Maak index voor snelle zoeken
+  await sql`
+    CREATE INDEX IF NOT EXISTS embedding_idx 
+    ON document_chunks USING ivfflat (embedding vector_cosine_ops)
+  `;
+
+  return {
+    sql,
+    insert: async (chunks: ChunkWithEmbedding[]) => {
+      for (const chunk of chunks) {
+        await sql`
+          INSERT INTO document_chunks (id, text, source, chunk_index, embedding)
+          VALUES (${chunk.id}, ${chunk.text}, ${chunk.metadata.source}, ${chunk.metadata.chunkIndex}, ${JSON.stringify(chunk.embedding)})
+          ON CONFLICT (id) DO NOTHING
+        `;
+      }
+      console.log(`${chunks.length} chunks ingevoegd in vector store`);
+    },
+    search: async (query: number[], limit: number = 5) => {
+      const results = await sql`
+        SELECT id, text, source, chunk_index
+        FROM document_chunks
+        ORDER BY embedding <=> ${JSON.stringify(query)}
+        LIMIT ${limit}
+      `;
+      return results.map((r) => ({
+        id: r.id,
+        text: r.text,
+        metadata: { source: r.source, chunkIndex: r.chunk_index },
+      }));
+    },
+  };
+}
+
+const vectorStore = await setupVectorStore();
+await vectorStore.insert(chunksWithEmbeddings);
+```
+
+## Stap 4: RAG Retrieval & Generation
+
+```typescript
+import Anthropic from "@anthropic-ai/sdk";
+
+const anthropic = new Anthropic({
+  apiKey: process.env.ANTHROPIC_API_KEY,
+});
+
+async function ragQuery(userQuery: string): Promise<string> {
+  // 1. Query-embedding genereren
+  const queryEmbeddingResponse = await openai.embeddings.create({
+    model: "text-embedding-3-small",
+    input: userQuery,
+  });
+  const queryEmbedding = queryEmbeddingResponse.data[0].embedding;
+
+  // 2. Relevante passages ophalen
+  const relevantChunks = await vectorStore.search(queryEmbedding, 5);
+
+  // 3. Context samenstellen
+  const context = relevantChunks
+    .map((chunk, i) => `[Source ${i + 1} - ${chunk.metadata.source}]\n${chunk.text}`)
+    .join("\n\n---\n\n");
+
+  // 4. LLM aanroepen met context
+  const response = await anthropic.messages.create({
+    model: "claude-3-5-sonnet-20241022",
+    max_tokens: 1024,
+    system: `Je bent een helpzame assistent die antwoorden geeft op basis van de gegeven documenten.
+Gebruik de context om nauwkeurige antwoorden te geven.
+Verwijs naar bronnen in je antwoord.
+
+CONTEXT:
+${context}`,
+    messages: [
+      {
+        role: "user",
+        content: userQuery,
+      },
+    ],
+  });
+
+  return response.content[0].type === "text" ? response.content[0].text : "";
+}
+
+// Voer RAG uit
+const answer = await ragQuery(
+  "Wat zijn de voordelen van machine learning?"
+);
+console.log("Antwoord:", answer);
+```
+
+## Stap 5: Prompt Injection Beperking
+
+```typescript
+interface RAGResult {
+  answer: string;
+  sources: Array<{ source: string; relevance: number }>;
+}
+
+async function safeRAGQuery(userQuery: string): Promise<RAGResult> {
+  // Sanitize query - zorg dat gebruiker context niet kan injecteren
+  const sanitizedQuery = userQuery.slice(0, 500); // Begrenzing
+
+  // Haal chunks op
+  const queryEmbedding = (
+    await openai.embeddings.create({
+      model: "text-embedding-3-small",
+      input: sanitizedQuery,
+    })
+  ).data[0].embedding;
+
+  const relevantChunks = await vectorStore.search(queryEmbedding, 5);
+
+  // Genereer antwoord
+  const response = await anthropic.messages.create({
+    model: "claude-3-5-sonnet-20241022",
+    max_tokens: 1024,
+    messages: [
+      {
+        role: "user",
+        content: `${sanitizedQuery}\n\nRelevante documenten:\n${relevantChunks.map((c) => c.text).join("\n\n")}`,
+      },
+    ],
+  });
+
+  return {
+    answer:
+      response.content[0].type === "text" ? response.content[0].text : "",
+    sources: relevantChunks.map((c) => ({
+      source: c.metadata.source,
+      relevance: 0.95, // In praktijk: bereken cosine similarity
+    })),
+  };
+}
+```
+
+## Volledige RAG Checklist
+
+✅ **Documenten geladen**: Lezen van bronnen  
+✅ **Chunking**: Opgesplitst in hanteerbare grootten  
+✅ **Embeddings**: Gegenereerd voor alle chunks  
+✅ **Vector Store**: Opgeslagen en geïndexeerd  
+✅ **Retrieval**: Relevante passages ophaald  
+✅ **Context Injection**: Ingevoegd in prompt  
+✅ **Generation**: Antwoord gegenereerd met context  
+
+## Volgende Stappen
+
+- Voeg re-ranking toe (herbeoordeel relevantie)
+- Implementeer hybrid search (BM25 + semantic)
+- Voeg streaming toe (antwoord terwijl ingesteld)
+- Verbeter chunking (semantisch of overlap)
+- Voeg metadata-filtering toe

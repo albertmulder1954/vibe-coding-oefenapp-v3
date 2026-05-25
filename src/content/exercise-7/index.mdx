@@ -1,0 +1,218 @@
+---
+title: "Eerste Agent Bouwen"
+description: "Bouw een autonome agent met Claude Agent SDK en tool-gebruik"
+difficulty: 3
+estimatedTime: 35
+order: 7
+icon: "bot"
+learningObjective: "Je leert hoe je een autonome AI-agent bouwt met de Claude Agent SDK, inclusief tool-definitie, conversatiegeheugen en error recovery."
+moduleLinks: ["module-4"]
+successCriteria: 
+  - "Agent initialiseert correct met Claude Agent SDK"
+  - "Minimaal 2 tools zijn gedefinieerd en werkend"
+  - "Agent kan een multi-step taak uitvoeren"
+  - "Error handling is geïmplementeerd"
+---
+
+# Eerste Agent Bouwen
+
+In deze oefening leer je hoe je een autonome AI-agent bouwt met behulp van de Claude Agent SDK. Een agent is een AI-systeem dat zelf kan bepalen welke acties het moet uitvoeren om een taak te voltooien, zonder dat je elk stap vooraf hoeft in te programmeren.
+
+## Wat is een Agent?
+
+Een agent is een programma dat:
+- **Denkt**: analyseert wat je vraagt
+- **Plant**: bepaalt welke stappen nodig zijn
+- **Handelt**: voert tools uit om informatie te krijgen
+- **Leert**: houdt context van vorige interacties
+
+Anders dan een eenvoudige chatbot die alleen antwoorden geeft, kan een agent daadwerkelijk werk verrichten door tools aan te roepen.
+
+## Stap 1: Agent SDK Installeren
+
+```bash
+npm install @anthropic-ai/sdk
+```
+
+## Stap 2: Agent Initialiseren
+
+```typescript
+import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic({
+  apiKey: process.env.ANTHROPIC_API_KEY,
+});
+
+// Agent-conversatie starten
+const messages = [];
+const systemPrompt = "Je bent een helpzame assistent die taken kan uitvoeren.";
+```
+
+## Stap 3: Tools Definiëren
+
+Tools zijn functies die je agent kan aanroepen. Definieer minstens 2 tools:
+
+### Tool 1: Rekenkundige Berekening
+
+```typescript
+const tools = [
+  {
+    name: "calculate",
+    description: "Voert eenvoudige rekenkundige berekeningen uit",
+    input_schema: {
+      type: "object",
+      properties: {
+        expression: {
+          type: "string",
+          description: "De wiskundige expressie (bijv. '5 + 3 * 2')",
+        },
+      },
+      required: ["expression"],
+    },
+  },
+  // Voeg nog een tool toe!
+];
+```
+
+### Tool 2: Web Zoeken (of Bestandslezen)
+
+```typescript
+{
+  name: "search_web",
+  description: "Zoekt informatie op het web",
+  input_schema: {
+    type: "object",
+    properties: {
+      query: {
+        type: "string",
+        description: "De zoekterm",
+      },
+    },
+    required: ["query"],
+  },
+}
+```
+
+## Stap 4: Tool Implementatie
+
+```typescript
+function executeTool(toolName: string, toolInput: Record<string, string>): string {
+  if (toolName === "calculate") {
+    try {
+      const result = eval(toolInput.expression);
+      return `Uitkomst: ${result}`;
+    } catch (error) {
+      return `Fout bij berekening: ${error}`;
+    }
+  }
+  
+  if (toolName === "search_web") {
+    // Implementeer hier je zoeklogica
+    return `Zoekresultaten voor: ${toolInput.query}`;
+  }
+  
+  return "Tool niet gevonden";
+}
+```
+
+## Stap 5: Agentenloop Implementeren
+
+```typescript
+async function runAgent(userMessage: string) {
+  messages.push({
+    role: "user",
+    content: userMessage,
+  });
+
+  while (true) {
+    const response = await client.messages.create({
+      model: "claude-3-5-sonnet-20241022",
+      max_tokens: 1024,
+      system: systemPrompt,
+      tools: tools,
+      messages: messages,
+    });
+
+    // Agent-reactie toevoegen aan geschiedenis
+    messages.push({
+      role: "assistant",
+      content: response.content,
+    });
+
+    // Controleer of agent tools wil gebruiken
+    if (response.stop_reason === "tool_use") {
+      const toolUseBlocks = response.content.filter(
+        (block) => block.type === "tool_use"
+      );
+
+      const toolResults = [];
+      for (const toolUse of toolUseBlocks) {
+        const result = executeTool(toolUse.name, toolUse.input);
+        toolResults.push({
+          type: "tool_result",
+          tool_use_id: toolUse.id,
+          content: result,
+        });
+      }
+
+      // Tool-resultaten terugsturen
+      messages.push({
+        role: "user",
+        content: toolResults,
+      });
+    } else {
+      // Agent is klaar
+      const finalResponse = response.content.find(
+        (block) => block.type === "text"
+      );
+      if (finalResponse) {
+        console.log("Agent:", finalResponse.text);
+      }
+      break;
+    }
+  }
+}
+
+// Agent starten
+runAgent("Bereken 123 + 456 en zoek informatie over Claude");
+```
+
+## Stap 6: Error Handling
+
+Voeg error handling toe voor robuustheid:
+
+```typescript
+async function runAgent(userMessage: string) {
+  try {
+    messages.push({
+      role: "user",
+      content: userMessage,
+    });
+
+    // ... rest van agentenloop ...
+  } catch (error) {
+    if (error.status === 429) {
+      console.error("Rate limit bereikt. Wacht alstublieft.");
+    } else if (error.status === 401) {
+      console.error("API-sleutel ongeldig.");
+    } else {
+      console.error("Agent fout:", error.message);
+    }
+  }
+}
+```
+
+## Succesvol Agentenontwerp
+
+Je agent is succesvol als:
+1. ✅ Hij initialiseert zonder fouten
+2. ✅ Hij minstens 2 tools correct gebruikt
+3. ✅ Hij multi-stap taken kan uitvoeren (bijv. bereken + zoek)
+4. ✅ Hij foutmeldingen netjes afhandelt
+
+## Volgende Stappen
+
+Breid je agent uit met:
+- Meer specialized tools (bestandsbeheer, API-aanroepen)
+- Persistente geheugen (sla conversaties op)
+- Aangepaste system prompts per taak
